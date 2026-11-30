@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
     'per_user_limit',
     'usage_limit',
     'is_active',
+    'is_public',
 ])]
 class Coupon extends Model
 {
@@ -30,6 +31,7 @@ class Coupon extends Model
         return [
             'amount' => 'decimal:2',
             'is_active' => 'boolean',
+            'is_public' => 'boolean',
         ];
     }
 

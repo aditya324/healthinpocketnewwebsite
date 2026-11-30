@@ -18,6 +18,7 @@ use App\Models\WeeklyReport;
 use App\Models\WishlistItem;
 use App\Support\Cart;
 use App\Support\Wishlist;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -66,7 +67,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         View::composer(['partials.store-header', 'profile.layout'], function ($view): void {
-            $access = Order::accountAccess(request()->user());
+            $access = Order::accountAccess(Auth::guard('web')->user());
             $view->with('pendingOnboarding', $access['pending']);
 
             if ($view->name() === 'partials.store-header') {
@@ -80,7 +81,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         View::composer(['partials.store-service-card', 'partials.store-deal-card', 'wishlist.index'], function ($view): void {
-            $view->with('purchasedServiceIds', OrderItem::purchasedServiceIds(request()->user()?->id));
+            $view->with('purchasedServiceIds', OrderItem::purchasedServiceIds(Auth::guard('web')->user()?->id));
         });
 
         View::composer(['admin.layout', 'admin.home'], function ($view): void {

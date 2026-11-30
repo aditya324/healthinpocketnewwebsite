@@ -14,6 +14,22 @@
             @if ($subscription->short_url)
                 <a href="{{ $subscription->short_url }}" class="rounded-lg border border-[#ece7e0] px-3 py-2 text-sm font-medium text-[#1a1a1a]" target="_blank" rel="noopener">Update card</a>
             @endif
+            @if ($subscription->status === 'active')
+                <form method="POST" action="{{ route('subscriptions.pause', $subscription) }}">
+                    @csrf
+                    <button type="submit" class="rounded-lg border border-[#ece7e0] px-3 py-2 text-sm font-medium text-[#1a1a1a]">Pause renewals</button>
+                </form>
+            @elseif ($subscription->status === 'paused')
+                <form method="POST" action="{{ route('subscriptions.resume', $subscription) }}">
+                    @csrf
+                    <button type="submit" class="rounded-lg border border-[#ece7e0] px-3 py-2 text-sm font-medium text-[#1a1a1a]">Resume renewals</button>
+                </form>
+            @endif
+            @if ($subscription->canChangePlan())
+                <a href="{{ route('subscriptions.plan.edit', $subscription) }}" class="rounded-lg border border-[#ece7e0] px-3 py-2 text-sm font-medium text-[#1a1a1a]">Change plan</a>
+            @elseif ($subscription->canChangeService())
+                <a href="{{ route('subscriptions.service.edit', $subscription) }}" class="rounded-lg border border-[#ece7e0] px-3 py-2 text-sm font-medium text-[#1a1a1a]">Change service</a>
+            @endif
             <form method="POST" action="{{ route('subscriptions.cancel', $subscription) }}">
                 @csrf
                 <button type="submit" class="rounded-lg px-3 py-2 text-sm font-medium text-[#9b2c2c]">Cancel subscription</button>

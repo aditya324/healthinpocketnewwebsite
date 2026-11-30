@@ -10,6 +10,14 @@
 <body class="flex min-h-screen flex-col bg-[#f7f4ef] text-[#1c1c1c] antialiased">
     @include('partials.store-header')
     @include('partials.store-banner')
+    {{-- @include('partials.store-process') --}}
+    {{-- @include('partials.store-process-steps') --}}
+    {{-- @include('partials.store-why')
+    @include('partials.store-journey')
+    @include('partials.store-industries')
+    @include('partials.store-creative')
+    @include('partials.store-portfolio')
+    @include('partials.store-testimonials') --}}
     @include('partials.store-categories')
     @include('partials.store-deals')
     @include('partials.store-best-sellers')

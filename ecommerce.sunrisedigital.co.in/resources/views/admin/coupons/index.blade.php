@@ -53,6 +53,9 @@
                                     <span class="h-2 w-2 rounded-full bg-[#2f9e44]"></span>
                                     Active
                                 </span>
+                                @if ($coupon->is_public)
+                                    <span class="mt-1 block text-xs text-[#8a8680]">Shown in the assistant</span>
+                                @endif
                             @else
                                 <span class="inline-flex items-center gap-1.5 text-sm text-[#8a8680]">
                                     <span class="h-2 w-2 rounded-full bg-[#c8c2ba]"></span>

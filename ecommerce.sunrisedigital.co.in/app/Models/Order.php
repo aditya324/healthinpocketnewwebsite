@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'billing_pin',
     'billing_gstin',
     'status',
+    'onboarding_reminded_at',
     'customer_note',
     'razorpay_order_id',
     'razorpay_payment_id',
@@ -50,6 +51,7 @@ class Order extends Model
             'total' => 'decimal:2',
             'refunded_amount' => 'decimal:2',
             'refunded_payments' => 'array',
+            'onboarding_reminded_at' => 'datetime',
         ];
     }
 

@@ -430,6 +430,13 @@ class Service extends Model
         ]);
     }
 
+    public function isOnDeal(): bool
+    {
+        return $this->is_deal
+            && $this->is_active
+            && ($this->deal_ends_at === null || $this->deal_ends_at->isFuture());
+    }
+
     public function dealEndsLabel(): ?string
     {
         if ($this->deal_ends_at === null) {

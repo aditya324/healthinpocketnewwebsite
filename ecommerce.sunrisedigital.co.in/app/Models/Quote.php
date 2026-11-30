@@ -19,6 +19,7 @@ use Illuminate\Support\Str;
     'quoted_price',
     'reply',
     'pay_token',
+    'follow_up_sent_at',
 ])]
 class Quote extends Model
 {
@@ -31,6 +32,7 @@ class Quote extends Model
     {
         return [
             'quoted_price' => 'decimal:2',
+            'follow_up_sent_at' => 'datetime',
         ];
     }
 

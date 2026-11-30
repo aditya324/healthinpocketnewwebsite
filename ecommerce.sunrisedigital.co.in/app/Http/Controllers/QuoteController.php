@@ -18,6 +18,7 @@ class QuoteController extends Controller
 
         return view('services.quote', [
             'service' => $service,
+            'prefilledMessage' => request()->string('message')->trim()->limit(1000, '')->toString(),
         ]);
     }
 

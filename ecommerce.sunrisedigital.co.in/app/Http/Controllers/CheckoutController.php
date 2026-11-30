@@ -72,6 +72,10 @@ class CheckoutController extends Controller
             return $this->planCreate($request);
         }
 
+        if (($request->session()->get('checkout.source')) === 'service_change') {
+            return $this->serviceChangeCreate($request);
+        }
+
         if (($request->session()->get('checkout.source')) === 'quote') {
             return $this->quoteCreate($request);
         }
@@ -101,6 +105,10 @@ class CheckoutController extends Controller
     {
         if (($request->session()->get('checkout.source')) === 'plan') {
             return $this->storePlan($request, $razorpay);
+        }
+
+        if (($request->session()->get('checkout.source')) === 'service_change') {
+            return $this->storeServiceChange($request, $razorpay);
         }
 
         if (($request->session()->get('checkout.source')) === 'quote') {
@@ -250,8 +258,8 @@ class CheckoutController extends Controller
         if ($event === 'payment.captured') {
             $this->paymentCaptured($payload, $razorpay);
         } elseif ($event === 'subscription.charged') {
-            $this->subscriptionCharged($payload);
-        } elseif (in_array($event, ['subscription.pending', 'subscription.halted', 'subscription.cancelled', 'subscription.completed'], true)) {
+            $this->subscriptionCharged($payload, $razorpay);
+        } elseif (in_array($event, ['subscription.pending', 'subscription.halted', 'subscription.cancelled', 'subscription.completed', 'subscription.paused', 'subscription.resumed'], true)) {
             $this->subscriptionStatus($payload, $event);
         } elseif ($event === 'refund.processed') {
             $this->refundProcessed($payload);
@@ -303,7 +311,7 @@ class CheckoutController extends Controller
     /**
      * @param  array<string, mixed>  $payload
      */
-    private function subscriptionCharged(array $payload): void
+    private function subscriptionCharged(array $payload, Razorpay $razorpay): void
     {
         $entity = $payload['payload']['subscription']['entity'] ?? null;
         $payment = $payload['payload']['payment']['entity'] ?? null;
@@ -339,6 +347,8 @@ class CheckoutController extends Controller
                 'paid_count' => $paidCount,
                 'short_url' => $shortUrl,
             ]);
+
+            $this->retireReplaced($subscription, $razorpay);
 
             $order = $subscription->order;
 
@@ -388,6 +398,8 @@ class CheckoutController extends Controller
             'subscription.halted' => 'halted',
             'subscription.cancelled' => 'cancelled',
             'subscription.completed' => 'completed',
+            'subscription.paused' => 'paused',
+            'subscription.resumed' => 'active',
             default => null,
         };
 
@@ -736,7 +748,7 @@ class CheckoutController extends Controller
     /**
      * @return list<array{type: string, subscription_id: string, description: string}>
      */
-    private function subscribe(Razorpay $razorpay, Order $order, string $name, string $period, int $amount, int $cycles): array
+    private function subscribe(Razorpay $razorpay, Order $order, string $name, string $period, int $amount, int $cycles, ?int $replacesSubscriptionId = null): array
     {
         $planId = $razorpay->createPlan($name, $period, $amount);
         $started = $razorpay->createSubscription($planId, $cycles);
@@ -751,6 +763,7 @@ class CheckoutController extends Controller
             'razorpay_plan_id' => $planId,
             'razorpay_subscription_id' => $started['id'],
             'short_url' => $started['short_url'],
+            'replaces_subscription_id' => $replacesSubscriptionId,
         ]);
 
         return [[
@@ -788,6 +801,11 @@ class CheckoutController extends Controller
 
         $interval = $this->planInterval($request);
         $taxable = $this->planAmount($plan, $interval);
+        $label = $interval === 'yearly' ? 'Yearly · renews each year' : 'Monthly · renews each month';
+
+        if ($this->replacedSubscription($request) !== null) {
+            $label .= ' · replaces your current plan';
+        }
 
         return view('checkout.create', [
             'items' => [[
@@ -795,7 +813,7 @@ class CheckoutController extends Controller
                     'name' => $plan->name,
                     'billing_type' => 'monthly',
                 ]),
-                'label' => $interval === 'yearly' ? 'Yearly · renews each year' : 'Monthly · renews each month',
+                'label' => $label,
                 'price' => $taxable,
             ]],
             'bill' => [
@@ -825,6 +843,12 @@ class CheckoutController extends Controller
             return response()->json(['message' => 'This order cannot be paid online.'], 422);
         }
 
+        $replaced = $this->replacedSubscription($request);
+
+        if ($request->session()->has('checkout.replaces_subscription_id') && $replaced === null) {
+            return response()->json(['message' => 'This subscription can no longer be changed.'], 422);
+        }
+
         $existing = $this->findPending($request->user()->id, $this->signature([[
             'service_id' => null,
             'service_name' => $plan->name,
@@ -833,6 +857,10 @@ class CheckoutController extends Controller
             'discount' => 0,
             'gst' => $gst,
         ]]), []);
+
+        if ($existing !== null && $existing->subscriptions->first()?->replaces_subscription_id !== $replaced?->id) {
+            $existing = null;
+        }
 
         if ($existing !== null) {
             $existing->update($this->customerFrom($request));
@@ -863,7 +891,7 @@ class CheckoutController extends Controller
         ]);
 
         try {
-            $steps = $this->subscribe($razorpay, $order, $plan->name, $interval, ($taxable + $gst) * 100, $cycles);
+            $steps = $this->subscribe($razorpay, $order, $plan->name, $interval, ($taxable + $gst) * 100, $cycles, $replaced?->id);
         } catch (Throwable $exception) {
             $order->delete();
             report($exception);
@@ -874,6 +902,124 @@ class CheckoutController extends Controller
         $this->retireUnpaid($request, $razorpay, [$order->id]);
 
         return $this->payload($razorpay, $order, $steps);
+    }
+
+    private function serviceChangeCreate(Request $request): View|RedirectResponse
+    {
+        $service = $this->selectedService($request);
+
+        if ($service === null || $this->replacedSubscription($request) === null) {
+            $request->session()->forget('checkout');
+
+            return redirect()->route('profile.orders');
+        }
+
+        $taxable = (int) round((float) $service->price);
+
+        return view('checkout.create', [
+            'items' => [[
+                'service' => $service,
+                'label' => 'Monthly · renews monthly · replaces your current service',
+                'price' => $taxable,
+            ]],
+            'bill' => [
+                'discount' => 0,
+                'code' => null,
+                'gst' => Bill::gstOn($taxable),
+                'total' => $taxable + Bill::gstOn($taxable),
+            ],
+            'hasSubscription' => true,
+        ]);
+    }
+
+    private function storeServiceChange(CheckoutRequest $request, Razorpay $razorpay): JsonResponse
+    {
+        $service = $this->selectedService($request);
+        $replaced = $this->replacedSubscription($request);
+
+        if ($service === null || $replaced === null) {
+            return response()->json(['message' => 'This subscription can no longer be changed.'], 422);
+        }
+
+        if ($service->purchasedBy($request->user())) {
+            return response()->json(['message' => 'You already have this service.'], 422);
+        }
+
+        $taxable = (int) round((float) $service->price);
+        $gst = Bill::gstOn($taxable);
+        $cycles = max(1, (int) $replaced->total_count);
+
+        if ($taxable + $gst < 1) {
+            return response()->json(['message' => 'This order cannot be paid online.'], 422);
+        }
+
+        $existing = $this->findPending($request->user()->id, $this->signature([[
+            'service_id' => $service->id,
+            'service_name' => $service->name,
+            'months' => $cycles,
+            'price' => $taxable,
+            'discount' => 0,
+            'gst' => $gst,
+        ]]), []);
+
+        if ($existing !== null && $existing->subscriptions->first()?->replaces_subscription_id !== $replaced->id) {
+            $existing = null;
+        }
+
+        if ($existing !== null) {
+            $existing->update($this->customerFrom($request));
+            $this->retireUnpaid($request, $razorpay, [$existing->id]);
+
+            return $this->payload($razorpay, $existing, [$this->stepFrom($existing)]);
+        }
+
+        $order = Order::query()->create([
+            'number' => $this->number(),
+            'user_id' => $request->user()->id,
+            ...$this->customerFrom($request),
+            'status' => 'pending',
+            'discount' => 0,
+            'gst' => $gst,
+            'total' => $taxable + $gst,
+        ]);
+
+        $order->items()->create([
+            'service_id' => $service->id,
+            'service_name' => $service->name,
+            'duration_label' => 'Monthly · renews monthly',
+            'months' => $cycles,
+            'price' => $taxable,
+            'discount' => 0,
+            'gst' => $gst,
+        ]);
+
+        try {
+            $steps = $this->subscribe($razorpay, $order, $service->name, 'monthly', ($taxable + $gst) * 100, $cycles, $replaced->id);
+        } catch (Throwable $exception) {
+            $order->delete();
+            report($exception);
+
+            return response()->json(['message' => $this->paymentError($exception)], 502);
+        }
+
+        $this->retireUnpaid($request, $razorpay, [$order->id]);
+
+        return $this->payload($razorpay, $order, $steps);
+    }
+
+    private function selectedService(Request $request): ?Service
+    {
+        $id = $request->session()->get('checkout.service_id');
+
+        if (! is_numeric($id)) {
+            return null;
+        }
+
+        return Service::query()
+            ->whereKey($id)
+            ->where('is_active', true)
+            ->where('billing_type', 'monthly')
+            ->first();
     }
 
     private function quoteCreate(Request $request): View|RedirectResponse
@@ -1019,6 +1165,46 @@ class CheckoutController extends Controller
         return Plan::query()->whereKey($id)->where('is_active', true)->first();
     }
 
+    private function replacedSubscription(Request $request): ?Subscription
+    {
+        $id = $request->session()->get('checkout.replaces_subscription_id');
+
+        if (! is_numeric($id)) {
+            return null;
+        }
+
+        return Subscription::query()
+            ->whereKey($id)
+            ->where('user_id', $request->user()->id)
+            ->where('status', 'active')
+            ->first();
+    }
+
+    /**
+     * Cancels the subscription a newly paid plan replaces. If Razorpay refuses, the old
+     * plan stays active so the customer is never left without a cancelled charge.
+     */
+    private function retireReplaced(Subscription $subscription, Razorpay $razorpay): void
+    {
+        $previous = $subscription->replacesSubscription;
+
+        if ($previous === null || $previous->status === 'cancelled') {
+            return;
+        }
+
+        try {
+            if ($previous->razorpay_subscription_id !== null) {
+                $razorpay->cancelSubscription($previous->razorpay_subscription_id);
+            }
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return;
+        }
+
+        $previous->update(['status' => 'cancelled']);
+    }
+
     private function planInterval(Request $request): string
     {
         return $request->session()->get('checkout.interval') === 'monthly' ? 'monthly' : 'yearly';
@@ -1113,6 +1299,8 @@ class CheckoutController extends Controller
                     'status' => 'active',
                     'razorpay_payment_id' => $paymentId,
                 ]);
+
+                $this->retireReplaced($subscription, $razorpay);
             }
 
             $orders->push($order);
@@ -1429,7 +1617,7 @@ class CheckoutController extends Controller
 
     private function releasePaidLines(Request $request, Order $order): void
     {
-        if (in_array($request->session()->get('checkout.source'), ['buy', 'plan', 'quote'], true)) {
+        if (in_array($request->session()->get('checkout.source'), ['buy', 'plan', 'quote', 'service_change'], true)) {
             return;
         }
 
@@ -1448,7 +1636,7 @@ class CheckoutController extends Controller
     {
         $source = $request->session()->get('checkout.source');
 
-        if (in_array($source, ['buy', 'plan', 'quote'], true)) {
+        if (in_array($source, ['buy', 'plan', 'quote', 'service_change'], true)) {
             $request->session()->forget('checkout');
         } else {
             (new Cart($request))->clear();

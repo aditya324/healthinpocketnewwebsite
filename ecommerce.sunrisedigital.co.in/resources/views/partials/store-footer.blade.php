@@ -77,3 +77,4 @@
     </div>
 </footer>
 @include('partials.store-whatsapp')
+@include('partials.store-chatbot')

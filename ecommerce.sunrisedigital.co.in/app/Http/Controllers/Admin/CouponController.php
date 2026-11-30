@@ -56,6 +56,7 @@ class CouponController extends Controller
                 'per_user_limit' => 1,
                 'usage_limit' => 1,
                 'is_active' => true,
+                'is_public' => false,
             ]),
             'services' => $this->services(),
             'selected' => [],
@@ -64,7 +65,7 @@ class CouponController extends Controller
 
     public function store(CouponRequest $request): RedirectResponse
     {
-        $coupon = Coupon::query()->create($request->safe()->only(['code', 'type', 'amount', 'per_user_limit', 'usage_limit', 'is_active']));
+        $coupon = Coupon::query()->create($request->safe()->only(['code', 'type', 'amount', 'per_user_limit', 'usage_limit', 'is_active', 'is_public']));
         $coupon->services()->sync($request->validated('services'));
 
         return redirect()
@@ -85,7 +86,7 @@ class CouponController extends Controller
 
     public function update(CouponRequest $request, Coupon $coupon): RedirectResponse
     {
-        $coupon->update($request->safe()->only(['code', 'type', 'amount', 'per_user_limit', 'usage_limit', 'is_active']));
+        $coupon->update($request->safe()->only(['code', 'type', 'amount', 'per_user_limit', 'usage_limit', 'is_active', 'is_public']));
         $coupon->services()->sync($request->validated('services'));
 
         return redirect()

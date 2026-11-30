@@ -3,6 +3,9 @@
 use App\Http\Controllers\Admin\BusinessController as AdminBusinessController;
 use App\Http\Controllers\Admin\CartController as AdminCartController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
+use App\Http\Controllers\Admin\ChatbotAnswerController as AdminChatbotAnswerController;
+use App\Http\Controllers\Admin\ChatbotController as AdminChatbotController;
+use App\Http\Controllers\Admin\ChatbotConversationController as AdminChatbotConversationController;
 use App\Http\Controllers\Admin\CouponController as AdminCouponController;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
@@ -22,6 +25,14 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ReporterLoginController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\ChatbotController;
+use App\Http\Controllers\ChatCallController;
+use App\Http\Controllers\ChatCompareController;
+use App\Http\Controllers\ChatEventController;
+use App\Http\Controllers\ChatFeedbackController;
+use App\Http\Controllers\ChatGuideController;
+use App\Http\Controllers\ChatLeadController;
+use App\Http\Controllers\ChatRecommendController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\Dashboard\WeeklyReportController as DashboardWeeklyReportController;
 use App\Http\Controllers\DashboardController;
@@ -53,6 +64,14 @@ Route::get('/careers', fn () => app(PageController::class)->show('careers'))->na
 Route::get('/press', fn () => app(PageController::class)->show('press'))->name('press');
 Route::get('/support', [SupportController::class, 'create'])->name('support');
 Route::post('/support', [SupportController::class, 'store'])->name('support.store');
+Route::post('/chat/message', ChatbotController::class)->middleware('throttle:20,1')->name('chatbot.message');
+Route::get('/chat/guide', ChatGuideController::class)->middleware('throttle:30,1')->name('chatbot.guide');
+Route::post('/chat/recommend', ChatRecommendController::class)->middleware('throttle:20,1')->name('chatbot.recommend');
+Route::post('/chat/compare', ChatCompareController::class)->middleware('throttle:20,1')->name('chatbot.compare');
+Route::post('/chat/feedback', ChatFeedbackController::class)->middleware('throttle:30,1')->name('chatbot.feedback');
+Route::post('/chat/call', ChatCallController::class)->middleware('throttle:5,10')->name('chatbot.call');
+Route::post('/chat/lead', ChatLeadController::class)->middleware('throttle:5,10')->name('chatbot.lead');
+Route::post('/chat/event', ChatEventController::class)->middleware('throttle:30,1')->name('chatbot.event');
 Route::get('/packages/{plan}', [PlanController::class, 'show'])->name('packages.show');
 Route::get('/privacy', fn () => app(PageController::class)->show('privacy'))->name('privacy');
 Route::get('/terms', fn () => app(PageController::class)->show('terms'))->name('terms');
@@ -88,6 +107,12 @@ Route::middleware('auth')->group(function () {
     Route::delete('/reviews/{review}', [ReviewController::class, 'destroy'])->name('reviews.destroy');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
     Route::post('/subscriptions/{subscription}/cancel', [SubscriptionController::class, 'cancel'])->name('subscriptions.cancel');
+    Route::post('/subscriptions/{subscription}/pause', [SubscriptionController::class, 'pause'])->name('subscriptions.pause');
+    Route::post('/subscriptions/{subscription}/resume', [SubscriptionController::class, 'resume'])->name('subscriptions.resume');
+    Route::get('/subscriptions/{subscription}/plan', [SubscriptionController::class, 'editPlan'])->name('subscriptions.plan.edit');
+    Route::post('/subscriptions/{subscription}/plan', [SubscriptionController::class, 'changePlan'])->name('subscriptions.plan.update');
+    Route::get('/subscriptions/{subscription}/service', [SubscriptionController::class, 'editService'])->name('subscriptions.service.edit');
+    Route::post('/subscriptions/{subscription}/service', [SubscriptionController::class, 'changeService'])->name('subscriptions.service.update');
 });
 Route::get('/orders/{order}/onboarding/{item}/{index}/audio', [OnboardingController::class, 'audio'])
     ->whereNumber('index')
@@ -187,6 +212,11 @@ Route::middleware('auth:admin')->prefix('admin')->name('admin.')->group(function
     Route::resource('coupons', AdminCouponController::class)->except(['show']);
 
     Route::resource('reporters', AdminReporterController::class)->except(['show']);
+
+    Route::get('/chatbot', [AdminChatbotController::class, 'index'])->name('chatbot.index');
+    Route::get('/chatbot/chats', [AdminChatbotConversationController::class, 'index'])->name('chatbot.conversations.index');
+    Route::get('/chatbot/chats/{conversation}', [AdminChatbotConversationController::class, 'show'])->name('chatbot.conversations.show');
+    Route::resource('chatbot/answers', AdminChatbotAnswerController::class)->except(['show'])->names('chatbot.answers');
 });
 
 Route::get('/reports/login', [ReporterLoginController::class, 'create'])->name('reports.login');

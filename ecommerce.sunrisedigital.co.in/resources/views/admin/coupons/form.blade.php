@@ -114,6 +114,10 @@
                     <input type="checkbox" name="is_active" value="1" class="mt-0.5 h-4 w-4 accent-[#f5b400]" @checked(old('is_active', $coupon->is_active))>
                     <span>Customers can use this code</span>
                 </label>
+                <label class="mt-4 flex items-start gap-3 text-sm text-[#1a1a1a]">
+                    <input type="checkbox" name="is_public" value="1" class="mt-0.5 h-4 w-4 accent-[#f5b400]" @checked(old('is_public', $coupon->is_public))>
+                    <span>The website assistant may tell visitors this code when they ask about a price or a discount. Leave this off for a private code.</span>
+                </label>
             </div>
             <button type="submit" class="inline-flex h-11 items-center justify-center rounded-full bg-[#f5b400] px-5 text-sm font-semibold text-[#1a1a1a]">Save</button>
             <a href="{{ route('admin.coupons.index') }}" class="text-center text-sm font-medium text-[#6f6a64] underline underline-offset-4">Cancel</a>

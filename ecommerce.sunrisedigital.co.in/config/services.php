@@ -51,4 +51,9 @@ return [
         'number' => env('WHATSAPP_NUMBER'),
     ],
 
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-3.1-flash-lite'),
+    ],
+
 ];

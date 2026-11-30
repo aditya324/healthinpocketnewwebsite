@@ -205,6 +205,7 @@ test('a customer cannot use a coupon more times than allowed', function () {
     $this->actingAs(User::factory()->create());
 
     $service = Service::query()->where('slug', 'instagram-marketing')->firstOrFail();
+    $secondService = Service::query()->where('slug', 'growth-marketing-partner')->firstOrFail();
 
     Coupon::query()->create([
         'code' => 'ONCE',
@@ -213,7 +214,7 @@ test('a customer cannot use a coupon more times than allowed', function () {
         'per_user_limit' => 1,
         'usage_limit' => 5,
         'is_active' => true,
-    ])->services()->attach($service->id);
+    ])->services()->attach([$service->id, $secondService->id]);
 
     $this->post(route('cart.store', $service), ['months' => 1]);
     $this->post(route('cart.coupon'), ['code' => 'ONCE']);
@@ -221,7 +222,7 @@ test('a customer cannot use a coupon more times than allowed', function () {
 
     expect(Order::query()->count())->toBe(1);
 
-    $this->post(route('cart.store', $service), ['months' => 1]);
+    $this->post(route('cart.store', $secondService), ['months' => 1]);
     $this->post(route('cart.coupon'), ['code' => 'ONCE'])
         ->assertRedirect(route('cart.index'))
         ->assertSessionHasErrors('code');

@@ -137,6 +137,16 @@
                             </svg>
                             Coupons
                         </a>
+                        <a href="{{ route('admin.chatbot.index') }}" @class([
+                            'mt-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium',
+                            'bg-[#f5b400] text-[#1a1a1a]' => request()->routeIs('admin.chatbot.*'),
+                            'text-white/70 hover:bg-white/5 hover:text-white' => ! request()->routeIs('admin.chatbot.*'),
+                        ])>
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/>
+                            </svg>
+                            Website assistant
+                        </a>
                     </div>
                 </div>
 
@@ -234,6 +244,7 @@
                     <a href="{{ route('admin.carts.index') }}" @class(['font-semibold text-[#1a1a1a]' => request()->routeIs('admin.carts.*')])>Carts</a>
                     <a href="{{ route('admin.wishlists.index') }}" @class(['font-semibold text-[#1a1a1a]' => request()->routeIs('admin.wishlists.*')])>Wishlists</a>
                     <a href="{{ route('admin.coupons.index') }}" @class(['font-semibold text-[#1a1a1a]' => request()->routeIs('admin.coupons.*')])>Coupons</a>
+                    <a href="{{ route('admin.chatbot.index') }}" @class(['font-semibold text-[#1a1a1a]' => request()->routeIs('admin.chatbot.*')])>Assistant</a>
                     <a href="{{ route('admin.quotes.index', ['status' => 'new']) }}" @class(['inline-flex items-center gap-1.5 font-semibold text-[#1a1a1a]' => request()->routeIs('admin.quotes.*'), 'inline-flex items-center gap-1.5' => ! request()->routeIs('admin.quotes.*')])>Quotes @include('admin.partials.waiting-badge', ['count' => $waiting['quotes'], 'active' => false])</a>
                     <a href="{{ route('admin.reviews.index') }}" @class(['font-semibold text-[#1a1a1a]' => request()->routeIs('admin.reviews.*')])>Reviews</a>
                     <a href="{{ route('admin.support.index', ['status' => 'new']) }}" @class(['inline-flex items-center gap-1.5 font-semibold text-[#1a1a1a]' => request()->routeIs('admin.support.*'), 'inline-flex items-center gap-1.5' => ! request()->routeIs('admin.support.*')])>Support @include('admin.partials.waiting-badge', ['count' => $waiting['support'], 'active' => false])</a>

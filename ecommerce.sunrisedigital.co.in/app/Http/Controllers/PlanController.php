@@ -8,6 +8,7 @@ use App\Models\Plan;
 use App\Models\Review;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class PlanController extends Controller
@@ -17,7 +18,7 @@ class PlanController extends Controller
         abort_unless($plan->is_active, 404);
 
         $plan->load(['items.service', 'reviews.user']);
-        $user = request()->user();
+        $user = Auth::guard('web')->user();
         $reviews = $plan->reviews;
         $reviewCount = $reviews->count();
         $bought = $user !== null && OrderItem::query()

@@ -33,7 +33,7 @@
             </label>
             <label class="block">
                 <span class="text-sm font-medium text-[#1a1a1a]">Message</span>
-                <textarea name="body" rows="5" required maxlength="2000" class="mt-1 w-full rounded-xl border border-[#ece7e0] px-3 py-2 text-sm">{{ old('body') }}</textarea>
+                <textarea name="body" rows="5" required maxlength="2000" class="mt-1 w-full rounded-xl border border-[#ece7e0] px-3 py-2 text-sm">{{ old('body', $prefilledBody) }}</textarea>
                 @error('body')<span class="mt-1 block text-xs text-[#9b2c2c]">{{ $message }}</span>@enderror
             </label>
             <button type="submit" class="inline-flex h-11 items-center justify-center rounded-full bg-[#1a1a1a] px-5 text-sm font-semibold text-white">Send</button>

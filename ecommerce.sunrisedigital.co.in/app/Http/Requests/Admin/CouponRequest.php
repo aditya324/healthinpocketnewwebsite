@@ -29,6 +29,7 @@ class CouponRequest extends FormRequest
             'type' => $this->string('type')->toString() ?: 'percent',
             'services' => $services,
             'is_active' => $this->boolean('is_active'),
+            'is_public' => $this->boolean('is_public'),
         ]);
     }
 
@@ -73,6 +74,7 @@ class CouponRequest extends FormRequest
             'services' => ['required', 'array', 'min:1'],
             'services.*' => ['integer', 'exists:services,id'],
             'is_active' => ['boolean'],
+            'is_public' => ['boolean'],
         ];
     }
 }

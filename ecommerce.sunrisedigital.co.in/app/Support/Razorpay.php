@@ -149,6 +149,22 @@ class Razorpay
             : 'Razorpay subscription was not cancelled.');
     }
 
+    /**
+     * Stops renewal charges now. Razorpay keeps the subscription, so it can be resumed.
+     */
+    public function pauseSubscription(string $id): void
+    {
+        $this->subscriptionAction($id, 'pause', ['pause_at' => 'now'], 'Razorpay subscription was not paused.');
+    }
+
+    /**
+     * Restarts renewal charges now.
+     */
+    public function resumeSubscription(string $id): void
+    {
+        $this->subscriptionAction($id, 'resume', ['resume_at' => 'now'], 'Razorpay subscription was not resumed.');
+    }
+
     public function signatureValid(string $orderId, string $paymentId, string $signature): bool
     {
         $expected = hash_hmac('sha256', $orderId.'|'.$paymentId, $this->secret());
@@ -184,6 +200,30 @@ class Razorpay
     public function key(): string
     {
         return (string) config('services.razorpay.key');
+    }
+
+    /**
+     * @param  array<string, string>  $body
+     */
+    private function subscriptionAction(string $id, string $action, array $body, string $fallback): void
+    {
+        $this->configured();
+
+        $response = Http::withBasicAuth($this->key(), $this->secret())
+            ->acceptJson()
+            ->asJson()
+            ->timeout(15)
+            ->post('https://api.razorpay.com/v1/subscriptions/'.$id.'/'.$action, $body);
+
+        if ($response->successful()) {
+            return;
+        }
+
+        $description = $response->json('error.description');
+
+        throw new RuntimeException(is_string($description) && $description !== ''
+            ? $description
+            : $fallback);
     }
 
     private function configured(): void

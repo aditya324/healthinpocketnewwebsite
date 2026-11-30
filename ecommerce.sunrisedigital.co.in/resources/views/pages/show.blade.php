@@ -15,7 +15,13 @@
         <h1 class="mt-2 text-3xl font-semibold tracking-tight text-[#1a1a1a]">{{ $page['title'] }}</h1>
         <div class="mt-6 flex flex-col gap-4 text-sm leading-7 text-[#3a3632]">
             @foreach ($page['body'] as $paragraph)
-                <p>{{ $paragraph }}</p>
+                @if (str_starts_with($paragraph, '## '))
+                    <h2 class="mt-4 text-base font-semibold text-[#1a1a1a]">{{ substr($paragraph, 3) }}</h2>
+                @elseif (str_starts_with($paragraph, '- '))
+                    <p class="pl-5">&bull; {{ substr($paragraph, 2) }}</p>
+                @else
+                    <p>{{ $paragraph }}</p>
+                @endif
             @endforeach
         </div>
     </main>

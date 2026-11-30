@@ -40,7 +40,7 @@
                 </div>
                 <div>
                     <label for="message" class="text-sm font-medium text-[#1a1a1a]">What you need</label>
-                    <textarea id="message" name="message" rows="5" required class="mt-1.5 w-full rounded-xl border border-[#e4e0da] bg-white px-4 py-3 text-sm outline-none focus:border-[#f5b400]">{{ old('message') }}</textarea>
+                    <textarea id="message" name="message" rows="5" required class="mt-1.5 w-full rounded-xl border border-[#e4e0da] bg-white px-4 py-3 text-sm outline-none focus:border-[#f5b400]">{{ old('message', $prefilledMessage ?? '') }}</textarea>
                 </div>
             </div>
             <button type="submit" class="mt-5 inline-flex h-11 w-full items-center justify-center rounded-full bg-[#f5b400] text-sm font-semibold text-[#1a1a1a]">Send request</button>

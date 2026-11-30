@@ -134,16 +134,195 @@ summary::-webkit-details-marker {
     }
 }
 
+[data-process] [data-step].is-active h3 {
+    color: #f5b400;
+}
+
+.process-bird.is-ready {
+    transition: left var(--flight, 0.72s) cubic-bezier(0.45, 0.05, 0.55, 0.95);
+}
+
+.process-bird-figure {
+    transform-origin: center bottom;
+    transition: transform 0.22s ease;
+}
+
+.process-bird.is-facing-left .process-bird-figure {
+    transform: scaleX(-1);
+}
+
+.process-bird-lift {
+    transform-origin: center bottom;
+    animation: bird-perch 2.6s ease-in-out infinite;
+}
+
+.process-bird.is-flying .process-bird-lift {
+    animation: bird-flight var(--flight, 0.72s) cubic-bezier(0.45, 0.05, 0.55, 0.95);
+}
+
+.process-bird-wing {
+    transform-box: fill-box;
+}
+
+.process-bird-wing-upper {
+    transform-origin: 100% 82%;
+}
+
+.process-bird-wing-lower {
+    transform-origin: 95% 59%;
+}
+
+.process-bird.is-flying .process-bird-wing {
+    animation: dove-flap 0.24s ease-in-out infinite;
+}
+
+.process-bird-legs {
+    transform-box: fill-box;
+    transform-origin: center top;
+    transition: transform 0.18s ease;
+}
+
+.process-bird.is-flying .process-bird-legs {
+    transform: scaleY(0.4);
+}
+
+.process-bird.is-flying .process-bird-shadow {
+    animation: bird-shadow var(--flight, 0.72s) ease-in-out;
+}
+
+@keyframes bird-perch {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-1.5px);
+    }
+}
+
+@keyframes bird-flight {
+    0% {
+        transform: translateY(0) rotate(0deg);
+    }
+
+    16% {
+        transform: translateY(-16px) rotate(-10deg);
+    }
+
+    50% {
+        transform: translateY(-52px) rotate(-3deg);
+    }
+
+    84% {
+        transform: translateY(-14px) rotate(8deg);
+    }
+
+    100% {
+        transform: translateY(0) rotate(0deg);
+    }
+}
+
+@keyframes dove-flap {
+    0%,
+    100% {
+        transform: rotate(-10deg);
+    }
+
+    50% {
+        transform: rotate(14deg);
+    }
+}
+
+@keyframes bird-shadow {
+    0%,
+    100% {
+        opacity: 0.7;
+        transform: scaleX(1);
+    }
+
+    50% {
+        opacity: 0.15;
+        transform: scaleX(0.35);
+    }
+}
+
+.project-enter {
+    animation: project-enter 0.4s ease both;
+}
+
+@keyframes project-enter {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.chatbot-enter {
+    animation: chatbot-enter 0.22s ease-out both;
+}
+
+@keyframes chatbot-enter {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.chatbot-message {
+    animation: project-enter 0.25s ease both;
+}
+
+.chatbot-dot {
+    animation: chatbot-dot 1.2s ease-in-out infinite;
+}
+
+@keyframes chatbot-dot {
+    0%,
+    80%,
+    100% {
+        opacity: 0.3;
+        transform: translateY(0);
+    }
+
+    40% {
+        opacity: 1;
+        transform: translateY(-3px);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
+    .chatbot-enter,
+    .chatbot-message,
+    .chatbot-dot,
+    .project-enter,
     .onboard-badge,
     .onboard-ring,
     .onboard-tick,
     .onboard-rise,
-    .wa-float {
+    .wa-float,
+    .process-bird-lift,
+    .process-bird-wing,
+    .process-bird-legs,
+    .process-bird-shadow {
         animation: none;
         opacity: 1;
         stroke-dashoffset: 0;
         transform: none;
+    }
+
+    .process-bird.is-ready {
+        transition: none;
     }
 }
 

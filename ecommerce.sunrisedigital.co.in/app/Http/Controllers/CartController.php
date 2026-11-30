@@ -7,6 +7,7 @@ use App\Models\Coupon;
 use App\Models\Service;
 use App\Support\Bill;
 use App\Support\Cart;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -116,22 +117,39 @@ class CartController extends Controller
         }, $items);
     }
 
-    public function store(CartItemRequest $request, Service $service): RedirectResponse
+    public function store(CartItemRequest $request, Service $service): RedirectResponse|JsonResponse
     {
         abort_unless($service->is_active, 404);
 
         if ($service->purchasedBy($request->user())) {
-            return back()->withErrors(['service' => 'You already bought this service.']);
+            $message = 'You already bought this service.';
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $message], 422)
+                : back()->withErrors(['service' => $message]);
         }
 
         $offer = $service->offer($request->filled('months') ? $request->integer('months') : null);
 
         if ($offer === null) {
-            return back()->withErrors(['months' => 'Choose a plan.']);
+            $message = 'Choose a plan.';
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $message], 422)
+                : back()->withErrors(['months' => $message]);
         }
 
         $request->session()->forget('checkout');
-        (new Cart($request))->add($service, $offer['months']);
+        $cart = new Cart($request);
+        $cart->add($service, $offer['months']);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'added' => true,
+                'message' => $service->name.' added to your cart.',
+                'count' => $cart->count(),
+            ]);
+        }
 
         return redirect()
             ->route('cart.index')

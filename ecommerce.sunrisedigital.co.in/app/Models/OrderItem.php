@@ -101,6 +101,14 @@ class OrderItem extends Model
         return $this->belongsTo(Service::class);
     }
 
+    /**
+     * @return BelongsTo<Plan, $this>
+     */
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class);
+    }
+
     public function money(): string
     {
         return '₹'.number_format((float) $this->price, 0, '.', ',');

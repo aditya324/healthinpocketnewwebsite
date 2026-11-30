@@ -14,6 +14,7 @@ class SupportController extends Controller
     {
         return view('support.create', [
             'user' => request()->user(),
+            'prefilledBody' => request()->string('message')->trim()->limit(1000, '')->toString(),
         ]);
     }
 

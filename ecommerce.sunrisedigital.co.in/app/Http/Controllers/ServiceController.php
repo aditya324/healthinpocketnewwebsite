@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Review;
 use App\Models\Service;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class ServiceController extends Controller
@@ -15,7 +16,7 @@ class ServiceController extends Controller
         abort_unless($service->is_active, 404);
 
         $service->load(['category', 'reviews.user']);
-        $user = request()->user();
+        $user = Auth::guard('web')->user();
         $bought = $user !== null && OrderItem::query()
             ->where('service_id', $service->id)
             ->whereHas('order', fn ($query) => $query->where('user_id', $user->id)->whereIn('status', Order::settledStatuses()))
